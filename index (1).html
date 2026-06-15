@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vivek Gupta</title>
+
+  <!-- Google Fonts: Fraunces for headings (warm serif), Inter for body text -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    /* ============================================
+       1. COLOR & TYPE TOKENS
+       Warm paper background with deep ink text and
+       a single muted teal accent (an "annotation" color).
+    ============================================ */
+    :root {
+      --paper: #0b0e16;        /* deep dark background */
+      --paper-soft: #131725;   /* slightly lighter panel background */
+      --ink: #e8ecf5;          /* near-white text */
+      --ink-soft: #9aa4bd;     /* muted secondary text */
+      --accent: #5b8def;       /* blue accent — used sparingly */
+      --rule: #232a3d;         /* line/border color */
+      --font-display: 'Fraunces', serif;
+      --font-body: 'Inter', sans-serif;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-body);
+      background-color: var(--paper);
+      color: var(--ink);
+      line-height: 1.65;
+      position: relative; /* needed so the canvas can sit behind content */
+    }
+
+    /* ============================================
+       GRID + GLOW BACKDROP
+       A subtle blue grid with a soft glow near the top,
+       sitting behind the code-rain canvas. Gives the
+       page a "tech workspace" feel.
+    ============================================ */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -3; /* furthest back layer */
+      background-image:
+        linear-gradient(rgba(91, 141, 239, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(91, 141, 239, 0.08) 1px, transparent 1px);
+      background-size: 36px 36px;
+      pointer-events: none;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      top: -200px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 900px;
+      height: 700px;
+      z-index: -2; /* above the grid, below the canvas */
+      background: radial-gradient(circle, rgba(91, 141, 239, 0.18) 0%, transparent 70%);
+      filter: blur(20px);
+      pointer-events: none;
+    }
+
+    /* ============================================
+       CODE-RAIN CANVAS BACKGROUND
+       A fixed full-screen canvas sits behind the page
+       content (but above the grid/glow), drawing falling
+       code characters/digits in blue — a nod to
+       "learning web development". Kept faint so the
+       page stays easy to read.
+    ============================================ */
+    #code-rain {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;       /* push behind page content, above grid/glow */
+      opacity: 0.18;     /* faint, so it doesn't distract */
+      pointer-events: none; /* clicks pass through to the page */
+    }
+
+    /* Hide the animation for users who prefer reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      #code-rain {
+        display: none;
+      }
+    }
+
+    /* ============================================
+       2. LAYOUT SHELL
+       Centered column, generous side margins act
+       like the margins of a notebook page.
+    ============================================ */
+    .page {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    section {
+      padding: 70px 0;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    section:last-of-type {
+      border-bottom: none;
+    }
+
+    /* Small uppercase label above each section heading,
+       acts like a tab/index marker on a notebook page */
+    .eyebrow {
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+
+    h1, h2, h3 {
+      font-family: var(--font-display);
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    h2 {
+      font-size: 2.1rem;
+      margin-bottom: 28px;
+      line-height: 1.2;
+    }
+
+    p {
+      color: var(--ink-soft);
+      max-width: 620px;
+    }
+
+    p + p {
+      margin-top: 16px; /* spacing between paragraphs */
+    }
+
+    /* ============================================
+       3. HERO / INTRO
+       Acts as the "cover page" — name, role, and a
+       one-line orientation.
+    ============================================ */
+    .hero {
+      padding-top: 110px;
+      padding-bottom: 90px;
+    }
+
+    .hero .eyebrow {
+      margin-bottom: 24px;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.6rem, 6vw, 4.2rem);
+      line-height: 1.05;
+      letter-spacing: -0.01em;
+    }
+
+    .hero h1 em {
+      font-style: italic;
+      color: var(--accent);
+    }
+
+    .hero .role {
+      margin-top: 18px;
+      font-size: 1.1rem;
+      color: var(--ink-soft);
+      max-width: 520px;
+    }
+
+    /* ============================================
+       4. ABOUT ME
+    ============================================ */
+    .about p {
+      max-width: 640px;
+    }
+
+    /* ============================================
+       5. BACKGROUND
+       Presented as a vertical timeline — order
+       genuinely matters here (life progression),
+       so a line + markers communicates that.
+    ============================================ */
+    .timeline {
+      position: relative;
+      margin-top: 8px;
+      padding-left: 28px;
+      border-left: 2px solid var(--rule);
+    }
+
+    .timeline-item {
+      position: relative;
+      padding-bottom: 32px;
+    }
+
+    .timeline-item:last-child {
+      padding-bottom: 0;
+    }
+
+    /* The small dot marking each point in time */
+    .timeline-item::before {
+      content: '';
+      position: absolute;
+      left: -34px;
+      top: 6px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background-color: var(--accent);
+      border: 2px solid var(--paper);
+      box-shadow: 0 0 0 2px var(--rule);
+    }
+
+    .timeline-item .period {
+      font-size: 0.8rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .timeline-item h3 {
+      font-size: 1.25rem;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .timeline-item p {
+      font-size: 0.97rem;
+    }
+
+    /* ============================================
+       6. HOBBIES & INTERESTS
+       Simple inline pill list — these are parallel
+       items, not a sequence, so no numbering needed.
+    ============================================ */
+    .interest-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 8px;
+      list-style: none;
+    }
+
+    .interest-list li {
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      padding: 10px 20px;
+      border: 1px solid var(--rule);
+      border-radius: 999px; /* pill shape */
+      background-color: var(--paper-soft);
+      transition: border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .interest-list li:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* ============================================
+       7. SKILLS
+       Each skill gets a short note rather than a
+       generic progress bar — honest framing, including
+       the one that's still "in progress".
+    ============================================ */
+    .skills-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 24px;
+      margin-top: 8px;
+    }
+
+    .skill-item h3 {
+      font-size: 1.1rem;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .skill-item p {
+      font-size: 0.93rem;
+    }
+
+    .skill-item .status {
+      display: inline-block;
+      margin-top: 10px;
+      font-size: 0.7rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* ============================================
+       8. FOOTER
+    ============================================ */
+    footer {
+      padding: 40px 0 60px;
+      text-align: center;
+    }
+
+    footer p {
+      margin: 0 auto;
+      font-size: 0.85rem;
+      color: var(--ink-soft);
+    }
+
+    /* ============================================
+       9. SCROLL-REVEAL ANIMATION
+       Each section gently rises into view.
+       JS below toggles the "visible" class.
+    ============================================ */
+    .reveal {
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Respect users who prefer reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .reveal {
+        opacity: 1;
+        transform: none;
+        transition: none;
+      }
+    }
+
+    /* ============================================
+       10. RESPONSIVE TWEAKS
+    ============================================ */
+    @media (max-width: 600px) {
+      section {
+        padding: 50px 0;
+      }
+      .hero {
+        padding-top: 70px;
+        padding-bottom: 60px;
+      }
+      h2 {
+        font-size: 1.7rem;
+      }
+    }
+
+    /* Visible keyboard focus for accessibility */
+    a:focus-visible,
+    li:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Canvas for the code-rain background animation (drawn via JS below) -->
+  <canvas id="code-rain"></canvas>
+
+  <div class="page">
+
+    <!-- ============================================
+         HERO
+    ============================================ -->
+    <section class="hero">
+      <div class="eyebrow">Personal Profile</div>
+      <h1>Vivek <em>Gupta</em></h1>
+      <p class="role">
+        MBA candidate at XIMB, Bhubaneswar — curious by nature,
+        grounded in finance, and always exploring something new.
+      </p>
+    </section>
+
+    <!-- ============================================
+         ABOUT ME
+    ============================================ -->
+    <section id="about" class="reveal about">
+      <div class="eyebrow">About Me</div>
+      <h2>A bit about who I am</h2>
+      <p>
+        I consider myself a curious individual. Whenever I come across
+        something unfamiliar, I naturally feel the urge to explore it
+        further and understand it in depth — a habit that has shaped
+        my approach to continuous self-learning.
+      </p>
+      <p>
+        I'm particularly drawn to psychological thrillers, as they
+        deepen my interest in human behaviour and judgment in complex
+        situations. I also value being dependable in team settings.
+      </p>
+      <p>
+        However, I've learned that taking on too many commitments can
+        affect effectiveness. This realization has made me more
+        conscious about prioritization and setting realistic
+        boundaries — lessons that continue to shape my approach to
+        personal growth, balance, and long-term development.
+      </p>
+    </section>
+
+    <!-- ============================================
+         BACKGROUND (timeline — order matters here)
+    ============================================ -->
+    <section id="background" class="reveal">
+      <div class="eyebrow">Background</div>
+      <h2>Where I've been</h2>
+      <div class="timeline">
+
+        <div class="timeline-item">
+          <div class="period">Gurugram</div>
+          <h3>Roots</h3>
+          <p>
+            I was born and brought up in Gurugram, and completed my
+            university education there.
+          </p>
+        </div>
+
+        <div class="timeline-item">
+          <div class="period">Post-Graduation</div>
+          <h3>Accounts Receivable Associate, Neolytix</h3>
+          <p>
+            I worked at Neolytix, a US healthcare Revenue Cycle
+            Management firm, where I was responsible for ensuring
+            timely and accurate revenue realization for healthcare
+            providers.
+          </p>
+        </div>
+
+        <div class="timeline-item">
+          <div class="period">Currently</div>
+          <h3>MBA, XIMB Bhubaneswar</h3>
+          <p>
+            I am currently pursuing my MBA from Xavier Institute of
+            Management, Bhubaneswar.
+          </p>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ============================================
+         HOBBIES & INTERESTS
+    ============================================ -->
+    <section id="interests" class="reveal">
+      <div class="eyebrow">Hobbies &amp; Interests</div>
+      <h2>What I enjoy</h2>
+      <ul class="interest-list">
+        <li>Watching movies</li>
+        <li>Binge-worthy series</li>
+        <li>Video games</li>
+        <li>Playing football</li>
+        <li>Psychological thrillers</li>
+      </ul>
+    </section>
+
+    <!-- ============================================
+         SKILLS
+    ============================================ -->
+    <section id="skills" class="reveal">
+      <div class="eyebrow">Skills</div>
+      <h2>What I bring to the table</h2>
+      <div class="skills-grid">
+
+        <div class="skill-item">
+          <h3>Financial Analysis</h3>
+          <p>
+            Grounded in revenue cycle management experience, with an
+            eye for accuracy and detail.
+          </p>
+        </div>
+
+        <div class="skill-item">
+          <h3>MS Office</h3>
+          <p>
+            Comfortable across Excel, Word, and PowerPoint for
+            day-to-day analysis and reporting.
+          </p>
+        </div>
+
+        <div class="skill-item">
+          <h3>Canva</h3>
+          <p>
+            Able to put together clean, presentable visuals and
+            designs for projects and presentations.
+          </p>
+        </div>
+
+        <div class="skill-item">
+          <h3>Web Development</h3>
+          <p>
+            Currently learning how to build websites from scratch —
+            this page is part of that journey.
+          </p>
+          <span class="status">In progress</span>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ============================================
+         FOOTER
+    ============================================ -->
+    <footer>
+      <p>&copy; 2026 Vivek Gupta. Built while learning web development.</p>
+    </footer>
+
+  </div>
+
+  <!-- ============================================
+       JAVASCRIPT — Scroll Reveal
+       Watches each section and adds "visible" once
+       it scrolls into view, triggering the fade-up.
+  ============================================ -->
+  <script>
+    const revealElements = document.querySelectorAll('.reveal');
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          observer.unobserve(entry.target); // animate only once
+        }
+      });
+    }, {
+      threshold: 0.15
+    });
+
+    revealElements.forEach(el => observer.observe(el));
+
+    // ============================================
+    // CODE-RAIN BACKGROUND ANIMATION
+    // Draws falling columns of code-like characters
+    // and digits onto the fixed canvas behind the page.
+    // Classic "Matrix rain" technique.
+    // ============================================
+    const canvas = document.getElementById('code-rain');
+
+    // Only run the animation if the canvas exists and
+    // the user hasn't asked for reduced motion
+    const prefersReducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+
+    if (canvas && !prefersReducedMotion) {
+      const ctx = canvas.getContext('2d');
+
+      // Characters to rain down: digits, brackets, and
+      // symbols commonly seen in code
+      const characters = '01{}[]<>/=;+-*()function$#%';
+
+      let columns;       // how many character columns fit on screen
+      let drops;         // current vertical position of each column
+      const fontSize = 16;
+
+      // Set up (or re-set on resize) the canvas size and columns
+      function setup() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        columns = Math.floor(canvas.width / fontSize);
+        drops = new Array(columns).fill(1);
+      }
+
+      // Draw one frame of the animation
+      function draw() {
+        // Semi-transparent paper-colored rectangle creates
+        // the fading trail effect behind each character
+        ctx.fillStyle = 'rgba(11, 14, 22, 0.08)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = '#5b8def'; // accent blue for the characters
+        ctx.font = fontSize + 'px monospace';
+
+        // Draw one character per column at its current depth
+        for (let i = 0; i < drops.length; i++) {
+          const char = characters[Math.floor(Math.random() * characters.length)];
+          const x = i * fontSize;
+          const y = drops[i] * fontSize;
+
+          ctx.fillText(char, x, y);
+
+          // Once a column reaches the bottom, randomly reset
+          // it back to the top so it starts falling again
+          if (y > canvas.height && Math.random() > 0.975) {
+            drops[i] = 0;
+          }
+
+          drops[i]++;
+        }
+      }
+
+      setup();
+      setInterval(draw, 60); // redraw roughly 16 times per second
+
+      // Resize the canvas (and recalculate columns) when the
+      // browser window changes size
+      window.addEventListener('resize', setup);
+    }
+  </script>
+
+</body>
+</html>
